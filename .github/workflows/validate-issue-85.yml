@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 51af4366d3aadfbd4823542d807221fea54ba334
+          ref: 544c701686781c7673bb718e987ab7764547511c
           persist-credentials: false
       - uses: astral-sh/setup-uv@v7
         with:
@@ -42,13 +42,15 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Confirm exact source and clean checkout
         run: |
-          test "$(git rev-parse HEAD)" = "51af4366d3aadfbd4823542d807221fea54ba334"
+          test "$(git rev-parse HEAD)" = "544c701686781c7673bb718e987ab7764547511c"
           test -z "$(git status --porcelain --untracked-files=no)"
           git rev-parse HEAD
       - name: Install dependencies
         run: make install
       - name: Run full contributor gate
         run: make all
+      - name: Record individual negative recall outcomes
+        run: uv run pytest tests/test_bilingual_recall_eval.py -q -rx
       - name: Verify no tracked changes
         if: always()
         run: |
