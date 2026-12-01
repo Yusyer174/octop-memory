@@ -1,0 +1,57 @@
+name: Issue 85 pinned make all validation
+
+on:
+  push:
+    branches: [validation/issue-85-make-all]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: octop_test
+          POSTGRES_PASSWORD: octop_test
+          POSTGRES_DB: octop_memory_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U octop_test -d octop_memory_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_POSTGRES_DSN: postgresql://octop_test:octop_test@localhost:5432/octop_memory_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 51af4366d3aadfbd4823542d807221fea54ba334
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python-version }}
+      - name: Confirm exact source and clean checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "51af4366d3aadfbd4823542d807221fea54ba334"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git rev-parse HEAD
+      - name: Install dependencies
+        run: make install
+      - name: Run full contributor gate
+        run: make all
+      - name: Verify no tracked changes
+        if: always()
+        run: |
+          git status --short --untracked-files=no
+          git diff --exit-code
+          git diff --cached --exit-code
