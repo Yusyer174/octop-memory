@@ -96,3 +96,4 @@ def test_positive_recall_top5(recall_report, qid, expected):
     assert row["gold"] == expected
     hits = row["hits"][:5]
     assert expected in hits, f"{qid}: expected {expected!r} in top five, got {hits!r}"
+    assert not row["off_project"], f"{qid}: unexpected off-project hits: {row['off_project']!r}"
